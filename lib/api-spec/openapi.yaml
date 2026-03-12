@@ -1,22 +1,40 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: StudyShare API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: resources
+    description: Study resources
+  - name: users
+    description: User profiles
+  - name: coins
+    description: Coins and rewards
+  - name: leaderboard
+    description: Leaderboard
+  - name: channels
+    description: Subject channels
+  - name: messages
+    description: Channel messages
+  - name: badges
+    description: Achievement badges
+  - name: calendar
+    description: Study calendar and reminders
+  - name: mentors
+    description: Mentor profiles
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,427 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resources:
+    get:
+      operationId: listResources
+      tags: [resources]
+      summary: List approved study resources
+      parameters:
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: level
+          in: query
+          schema:
+            type: string
+            enum: [KS3, IGCSE, AS, "A Level"]
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of resources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourcesListResponse"
+
+    post:
+      operationId: uploadResource
+      tags: [resources]
+      summary: Upload a new study resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateResourceRequest"
+      responses:
+        "201":
+          description: Resource created (pending approval)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/{id}:
+    get:
+      operationId: getResource
+      tags: [resources]
+      summary: Get a single resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resource details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/{id}/rate:
+    post:
+      operationId: rateResource
+      tags: [resources]
+      summary: Rate a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RateResourceRequest"
+      responses:
+        "200":
+          description: Rating recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/{id}/favorite:
+    post:
+      operationId: toggleFavorite
+      tags: [resources]
+      summary: Toggle favorite on a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Favorite toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteResponse"
+
+  /resources/{id}/approve:
+    post:
+      operationId: approveResource
+      tags: [resources]
+      summary: Approve a resource (mentor only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resource approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/pending:
+    get:
+      operationId: listPendingResources
+      tags: [resources]
+      summary: List pending resources (mentor only)
+      responses:
+        "200":
+          description: Pending resources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourcesListResponse"
+
+  /resources/favorites:
+    get:
+      operationId: listFavorites
+      tags: [resources]
+      summary: List user's favorited resources
+      responses:
+        "200":
+          description: Favorite resources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourcesListResponse"
+
+  /users/{id}:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get a user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/me/downloads:
+    post:
+      operationId: downloadResource
+      tags: [users]
+      summary: Download a resource (uses download quota)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DownloadRequest"
+      responses:
+        "200":
+          description: Download allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadResponse"
+
+  /coins/balance:
+    get:
+      operationId: getCoinBalance
+      tags: [coins]
+      summary: Get current user's coin and XP balance
+      responses:
+        "200":
+          description: Balance info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoinBalance"
+
+  /coins/transactions:
+    get:
+      operationId: listTransactions
+      tags: [coins]
+      summary: List coin transaction history
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionsResponse"
+
+  /coins/redeem:
+    post:
+      operationId: redeemCoins
+      tags: [coins]
+      summary: Redeem coins for a reward
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemRequest"
+      responses:
+        "200":
+          description: Redeemed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedeemResponse"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get leaderboard rankings
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [uploads, helpful, rated]
+            default: uploads
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+
+  /channels:
+    get:
+      operationId: listChannels
+      tags: [channels]
+      summary: List subject channels
+      responses:
+        "200":
+          description: Channels list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsResponse"
+
+  /channels/{id}/messages:
+    get:
+      operationId: listChannelMessages
+      tags: [messages]
+      summary: List messages in a channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagesResponse"
+
+    post:
+      operationId: postMessage
+      tags: [messages]
+      summary: Post a message in a channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostMessageRequest"
+      responses:
+        "201":
+          description: Message posted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /badges:
+    get:
+      operationId: listUserBadges
+      tags: [badges]
+      summary: List current user's earned badges
+      responses:
+        "200":
+          description: User badges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadgesResponse"
+
+  /badges/all:
+    get:
+      operationId: listAllBadges
+      tags: [badges]
+      summary: List all available badges
+      responses:
+        "200":
+          description: All badges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadgesResponse"
+
+  /calendar/events:
+    get:
+      operationId: listCalendarEvents
+      tags: [calendar]
+      summary: List upcoming study events and exam reminders
+      responses:
+        "200":
+          description: Calendar events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEventsResponse"
+
+    post:
+      operationId: createCalendarEvent
+      tags: [calendar]
+      summary: Create a study reminder or event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalendarEventRequest"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEvent"
+
+  /mentors:
+    get:
+      operationId: listMentors
+      tags: [mentors]
+      summary: List all mentors
+      responses:
+        "200":
+          description: Mentors list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MentorsResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +470,443 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        coins:
+          type: integer
+        xp:
+          type: integer
+        level:
+          type: integer
+        downloadsRemaining:
+          type: integer
+        totalUploads:
+          type: integer
+        isMentor:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, username, displayName, coins, xp, level, downloadsRemaining, totalUploads, isMentor, createdAt]
+
+    Resource:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        subject:
+          type: string
+        level:
+          type: string
+        type:
+          type: string
+        fileUrl:
+          type: string
+          nullable: true
+        externalUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        averageRating:
+          type: number
+        ratingCount:
+          type: integer
+        downloadCount:
+          type: integer
+        isFavorited:
+          type: boolean
+        isAnonymous:
+          type: boolean
+        uploaderName:
+          type: string
+          nullable: true
+        uploaderId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, description, subject, level, type, status, averageRating, ratingCount, downloadCount, isFavorited, isAnonymous, createdAt]
+
+    ResourcesListResponse:
+      type: object
+      properties:
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [resources, total, page, totalPages]
+
+    CreateResourceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        subject:
+          type: string
+        level:
+          type: string
+          enum: [KS3, IGCSE, AS, "A Level"]
+        type:
+          type: string
+          enum: [notes, flashcards, essay, past-paper, youtube, literature-analysis, study-guide, scanned-notes]
+        fileUrl:
+          type: string
+          nullable: true
+        externalUrl:
+          type: string
+          nullable: true
+        isAnonymous:
+          type: boolean
+          default: false
+      required: [title, description, subject, level, type]
+
+    RateResourceRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+      required: [rating]
+
+    FavoriteResponse:
+      type: object
+      properties:
+        isFavorited:
+          type: boolean
+      required: [isFavorited]
+
+    DownloadRequest:
+      type: object
+      properties:
+        resourceId:
+          type: integer
+      required: [resourceId]
+
+    DownloadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        downloadsRemaining:
+          type: integer
+        fileUrl:
+          type: string
+          nullable: true
+      required: [success, downloadsRemaining]
+
+    CoinBalance:
+      type: object
+      properties:
+        coins:
+          type: integer
+        xp:
+          type: integer
+        level:
+          type: integer
+        nextLevelXp:
+          type: integer
+      required: [coins, xp, level, nextLevelXp]
+
+    CoinTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [earned, spent]
+        amount:
+          type: integer
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, type, amount, reason, createdAt]
+
+    TransactionsResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoinTransaction"
+      required: [transactions]
+
+    RedeemRequest:
+      type: object
+      properties:
+        rewardId:
+          type: string
+      required: [rewardId]
+
+    RedeemResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        coinsRemaining:
+          type: integer
+      required: [success, message, coinsRemaining]
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        score:
+          type: integer
+        isAnonymous:
+          type: boolean
+      required: [rank, userId, displayName, score, isAnonymous]
+
+    LeaderboardResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        type:
+          type: string
+      required: [entries, type]
+
+    Channel:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+        messageCount:
+          type: integer
+        memberCount:
+          type: integer
+      required: [id, name, subject, description, messageCount, memberCount]
+
+    ChannelsResponse:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/Channel"
+      required: [channels]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        channelId:
+          type: integer
+        content:
+          type: string
+        authorId:
+          type: integer
+        authorName:
+          type: string
+        authorAvatar:
+          type: string
+          nullable: true
+        isMentor:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, channelId, content, authorId, authorName, isMentor, createdAt]
+
+    MessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        total:
+          type: integer
+        page:
+          type: integer
+      required: [messages, total, page]
+
+    PostMessageRequest:
+      type: object
+      properties:
+        content:
+          type: string
+      required: [content]
+
+    Badge:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        category:
+          type: string
+        earnedAt:
+          type: string
+          format: date-time
+          nullable: true
+        isEarned:
+          type: boolean
+      required: [id, name, description, icon, category, isEarned]
+
+    BadgesResponse:
+      type: object
+      properties:
+        badges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Badge"
+      required: [badges]
+
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        subject:
+          type: string
+          nullable: true
+        eventDate:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum: [exam, mock, reminder, study-session]
+        notifyDaysBefore:
+          type: array
+          items:
+            type: integer
+      required: [id, title, eventDate, type, notifyDaysBefore]
+
+    CalendarEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarEvent"
+      required: [events]
+
+    CreateCalendarEventRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        subject:
+          type: string
+          nullable: true
+        eventDate:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum: [exam, mock, reminder, study-session]
+        notifyDaysBefore:
+          type: array
+          items:
+            type: integer
+          default: [7, 3, 1]
+      required: [title, eventDate, type]
+
+    Mentor:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        subjects:
+          type: array
+          items:
+            type: string
+        levels:
+          type: array
+          items:
+            type: string
+        bio:
+          type: string
+          nullable: true
+        isAnonymous:
+          type: boolean
+      required: [id, userId, displayName, subjects, levels, isAnonymous]
+
+    MentorsResponse:
+      type: object
+      properties:
+        mentors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Mentor"
+      required: [mentors]

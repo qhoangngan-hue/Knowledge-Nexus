@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "StudyShare"
+version = "1.0.0"
+id = "artifacts/studyshare"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 25204
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/studyshare run dev"
+
+[services.env]
+PORT = "25204"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/studyshare", "run", "build"]
+publicDir = "artifacts/studyshare/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
