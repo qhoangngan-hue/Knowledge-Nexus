@@ -2,7 +2,7 @@ import { useGetMe, useGetCoinBalance, useListResources, useListCalendarEvents } 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, Trophy, UploadCloud, Clock, DownloadCloud } from "lucide-react";
+import { ArrowRight, Trophy, UploadCloud, Clock, DownloadCloud, CalendarDays } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
