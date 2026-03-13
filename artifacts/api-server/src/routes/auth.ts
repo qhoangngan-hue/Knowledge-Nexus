@@ -7,17 +7,20 @@ const router: IRouter = Router();
 // Demo login — creates/finds a demo user and sets a session cookie
 router.post("/demo", async (req, res) => {
   try {
-    const demoId = "demo-user-001";
-    const demoName = req.body?.name || "StudyShare Demo";
+    const demoName = (req.body?.name || "Student").trim();
+
+    // Use a unique demo ID per name so each persona is a separate user
+    const safeUsername = demoName.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+    const personalDemoId = `demo-${safeUsername}`;
 
     let user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.replitUserId, demoId),
+      where: eq(usersTable.replitUserId, personalDemoId),
     });
 
     if (!user) {
       const [newUser] = await db.insert(usersTable).values({
-        replitUserId: demoId,
-        username: "demo_student",
+        replitUserId: personalDemoId,
+        username: safeUsername,
         displayName: demoName,
         avatarUrl: null,
         coins: 500,
@@ -30,7 +33,7 @@ router.post("/demo", async (req, res) => {
       user = newUser;
     }
 
-    res.cookie("demo_user_id", demoId, { httpOnly: true, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.cookie("demo_user_id", personalDemoId, { httpOnly: true, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 });
     res.json({
       id: user.id,
       username: user.username,

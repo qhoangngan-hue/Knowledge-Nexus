@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
 import {
   ShieldCheck, Plus, Trash2, Loader2, Lock,
   CheckCircle, AlertCircle, FileText, BookOpen,
-  Users, RefreshCw, Check, X
+  Users, RefreshCw, Check, X, MessageSquare, ArrowRight
 } from "lucide-react";
+import { format } from "date-fns";
 
 const ADMIN_SECRET = "studyshare-admin-2024";
 
@@ -24,7 +26,18 @@ type PendingResource = {
   createdAt: string;
 };
 
-type Tab = "resources" | "mentors";
+type Tab = "resources" | "mentors" | "messages";
+
+type Conversation = {
+  id: number;
+  description: string;
+  messageCount: number;
+  latestMessage: {
+    content: string;
+    senderName: string | null;
+    createdAt: string;
+  } | null;
+};
 
 export default function Admin() {
   const { data: mentorData, refetch: refetchMentors } = useListMentors();
@@ -51,6 +64,31 @@ export default function Admin() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+
+  // Messages state
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loadingConvs, setLoadingConvs] = useState(false);
+
+  const fetchConversations = useCallback(async () => {
+    setLoadingConvs(true);
+    try {
+      const res = await fetch("/api/channels/dm/inbox", {
+        credentials: "include",
+        headers: { "x-admin-secret": ADMIN_SECRET },
+      });
+      if (!res.ok) throw new Error("Failed");
+      const data = await res.json();
+      setConversations(data.conversations ?? []);
+    } catch {
+      setConversations([]);
+    } finally {
+      setLoadingConvs(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authed && activeTab === "messages") fetchConversations();
+  }, [authed, activeTab, fetchConversations]);
 
   const fetchPending = useCallback(async () => {
     setLoadingPending(true);
@@ -179,8 +217,9 @@ export default function Admin() {
   }
 
   const tabs: { key: Tab; label: string; icon: typeof FileText; count?: number }[] = [
-    { key: "resources", label: "Pending Notes", icon: FileText, count: pending.length },
-    { key: "mentors",   label: "Manage Mentors", icon: Users, count: mentors.length },
+    { key: "resources", label: "Pending Notes",   icon: FileText,       count: pending.length },
+    { key: "messages",  label: "Student Messages", icon: MessageSquare, count: conversations.length },
+    { key: "mentors",   label: "Manage Mentors",  icon: Users,          count: mentors.length },
   ];
 
   return (
@@ -272,6 +311,63 @@ export default function Admin() {
                       }
                     </Button>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Messages Tab */}
+      {activeTab === "messages" && (
+        <Card className="p-6 rounded-[2rem] shadow-lg border-border/50">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-primary" /> Student Conversations
+            </h2>
+            <Button variant="outline" size="sm" onClick={fetchConversations} disabled={loadingConvs} className="rounded-xl gap-2">
+              <RefreshCw className={`w-4 h-4 ${loadingConvs ? "animate-spin" : ""}`} /> Refresh
+            </Button>
+          </div>
+
+          {loadingConvs ? (
+            <div className="flex items-center justify-center py-16 text-muted-foreground gap-3">
+              <Loader2 className="w-6 h-6 animate-spin" /> Loading conversations...
+            </div>
+          ) : conversations.length === 0 ? (
+            <div className="text-center py-14 text-muted-foreground">
+              <MessageSquare className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="font-semibold text-lg">No messages yet</p>
+              <p className="text-sm mt-1">When students message mentors, conversations appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {conversations.map(c => (
+                <div key={c.id} className="flex items-start gap-4 p-5 rounded-2xl border border-border bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
+                    <MessageSquare className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-foreground mb-0.5">{c.description}</p>
+                    {c.latestMessage ? (
+                      <>
+                        <p className="text-sm text-muted-foreground line-clamp-1">
+                          <span className="font-semibold text-foreground">{c.latestMessage.senderName ?? "Someone"}: </span>
+                          {c.latestMessage.content}
+                        </p>
+                        <p className="text-xs text-muted-foreground/60 mt-1">
+                          {format(new Date(c.latestMessage.createdAt), "dd MMM yyyy, HH:mm")} · {c.messageCount} message{c.messageCount !== 1 ? "s" : ""}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No messages yet</p>
+                    )}
+                  </div>
+                  <Link href={`/channels/${c.id}`}>
+                    <Button variant="outline" size="sm" className="rounded-xl shrink-0 gap-1.5">
+                      Open <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
                 </div>
               ))}
             </div>

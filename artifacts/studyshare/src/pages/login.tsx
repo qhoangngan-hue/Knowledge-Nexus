@@ -1,79 +1,47 @@
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Sparkles, GraduationCap, Trophy, Users, BookOpen,
   ArrowRight, Zap, UploadCloud, Coins, MessageSquare,
-  Download, Star, CalendarDays, ChevronDown
+  CalendarDays, ChevronDown, User
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 
+const DEMO_PERSONAS = [
+  { name: "Alex Nguyen", emoji: "👨‍🎓" },
+  { name: "Sam Tran", emoji: "👩‍🎓" },
+  { name: "Jordan Lee", emoji: "🧑‍🎓" },
+  { name: "Mia Pham", emoji: "👩‍💻" },
+];
+
 const steps = [
-  {
-    number: "01",
-    icon: GraduationCap,
-    title: "Sign in or try the demo",
-    desc: "Click \"Try Demo\" to jump straight in — no account needed. Everything is fully unlocked so you can explore the whole platform.",
-    color: "from-violet-500 to-purple-600",
-    bg: "bg-violet-50 text-violet-600",
-  },
-  {
-    number: "02",
-    icon: BookOpen,
-    title: "Browse the resource library",
-    desc: "Search thousands of notes, past papers, essays and flashcards by subject. Download what you need and rate resources to help fellow students.",
-    color: "from-blue-500 to-cyan-500",
-    bg: "bg-blue-50 text-blue-600",
-  },
-  {
-    number: "03",
-    icon: UploadCloud,
-    title: "Publish your own notes",
-    desc: "Hit \"Publish Notes\" in the sidebar, fill in the title and subject, paste your content and submit. Every approved upload earns you Coins and XP.",
-    color: "from-emerald-500 to-teal-500",
-    bg: "bg-emerald-50 text-emerald-600",
-  },
-  {
-    number: "04",
-    icon: Coins,
-    title: "Earn coins, XP & badges",
-    desc: "Coins let you unlock premium downloads. XP levels you up and moves you up the leaderboard. Badges are awarded for milestones like your first upload.",
-    color: "from-yellow-400 to-orange-500",
-    bg: "bg-yellow-50 text-yellow-600",
-  },
-  {
-    number: "05",
-    icon: MessageSquare,
-    title: "Chat in subject channels",
-    desc: "Join channels like Mathematics, Biology or Computer Science. Ask questions, share links and get help from classmates and verified mentors.",
-    color: "from-pink-500 to-rose-500",
-    bg: "bg-pink-50 text-pink-600",
-  },
-  {
-    number: "06",
-    icon: CalendarDays,
-    title: "Track exams on the calendar",
-    desc: "Add your upcoming exams and deadlines to the study calendar so you never miss an important date.",
-    color: "from-indigo-500 to-violet-500",
-    bg: "bg-indigo-50 text-indigo-600",
-  },
+  { icon: GraduationCap, title: "Sign in or try a demo persona", desc: "Pick a demo name to jump straight in — no account needed. Each persona is a separate student you can switch between to test conversations.", color: "from-violet-500 to-purple-600" },
+  { icon: BookOpen, title: "Browse the resource library", desc: "Search notes, past papers, essays and flashcards by subject. Download what you need and rate resources to help others.", color: "from-blue-500 to-cyan-500" },
+  { icon: UploadCloud, title: "Publish your notes", desc: "Hit \"Publish Notes\" in the sidebar. Every approved upload earns you Coins and XP automatically.", color: "from-emerald-500 to-teal-500" },
+  { icon: Coins, title: "Earn coins, XP & badges", desc: "Coins unlock premium downloads. XP levels you up. Badges are awarded for milestones like your first upload.", color: "from-yellow-400 to-orange-500" },
+  { icon: MessageSquare, title: "Chat in subject channels", desc: "Join channels like Mathematics or Biology. Ask questions and get help from classmates and verified mentors.", color: "from-pink-500 to-rose-500" },
+  { icon: CalendarDays, title: "Track exams on the calendar", desc: "Add upcoming exams and deadlines to never miss an important date. Click any day to add an event.", color: "from-indigo-500 to-violet-500" },
 ];
 
 const quickFacts = [
   { icon: BookOpen, value: "1,000+", label: "Study resources" },
   { icon: Users, value: "10+", label: "Subject channels" },
   { icon: Trophy, value: "10", label: "Badges to unlock" },
-  { icon: Star, value: "Free", label: "Always free to join" },
+  { icon: Zap, value: "Free", label: "Always free" },
 ];
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customName, setCustomName] = useState("");
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
-  const handleDemoLogin = async () => {
+  const handleDemoLogin = async (name: string) => {
+    if (!name.trim()) { setError("Please enter a name first."); return; }
     setLoading(true);
     setError(null);
     try {
@@ -81,7 +49,7 @@ export default function Login() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name: "Demo Student" }),
+        body: JSON.stringify({ name: name.trim() }),
       });
       if (!res.ok) throw new Error("Server error");
       await queryClient.invalidateQueries();
@@ -92,13 +60,18 @@ export default function Login() {
     }
   };
 
+  const handleReplitSignIn = async () => {
+    // Clear demo cookie first, then Replit proxy headers auto-authenticate
+    await fetch("/api/auth/signout", { method: "POST", credentials: "include" });
+    window.location.reload();
+  };
+
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
 
       {/* ── Hero ── */}
       <section className="relative min-h-screen flex flex-col items-center justify-center px-4 py-16">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-secondary/5 pointer-events-none" />
-
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
@@ -129,8 +102,8 @@ export default function Login() {
             </p>
           </div>
 
-          {/* Stats row */}
-          <div className="flex flex-wrap justify-center gap-4 mb-10">
+          {/* Stats */}
+          <div className="flex flex-wrap justify-center gap-3 mb-10">
             {quickFacts.map((f) => (
               <div key={f.label} className="flex items-center gap-2 bg-card border border-border rounded-xl px-4 py-2.5 shadow-sm">
                 <f.icon className="w-4 h-4 text-primary" />
@@ -141,52 +114,80 @@ export default function Login() {
           </div>
 
           {/* Sign-in card */}
-          <div className="max-w-sm mx-auto bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl shadow-2xl p-8 text-center">
-            <p className="font-bold text-foreground mb-5 text-lg">Get started in seconds</p>
+          <div className="max-w-md mx-auto bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl shadow-2xl p-8">
+            <p className="font-bold text-foreground mb-5 text-lg text-center">Get started in seconds</p>
 
-            <div className="space-y-3">
-              <Button
-                onClick={handleDemoLogin}
-                disabled={loading}
-                size="lg"
-                className="w-full h-12 text-base font-bold rounded-2xl bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-lg shadow-primary/25 text-white"
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                    Entering...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <GraduationCap className="w-5 h-5" /> Try Demo — No sign-up needed
-                  </span>
-                )}
-              </Button>
-
-              <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                <div className="flex-1 h-px bg-border" />
-                <span>or</span>
-                <div className="flex-1 h-px bg-border" />
+            {/* Custom name input */}
+            <div className="mb-4">
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Enter your name..."
+                  value={customName}
+                  onChange={e => setCustomName(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && handleDemoLogin(customName)}
+                  className="pl-10 h-12 rounded-2xl bg-muted/50"
+                />
               </div>
-
-              <Button
-                onClick={() => { window.location.href = "https://replit.com/login"; }}
-                variant="outline"
-                size="lg"
-                className="w-full h-12 text-base font-bold rounded-2xl border-2"
-              >
-                Sign in with Replit <ArrowRight className="ml-2 w-4 h-4" />
-              </Button>
             </div>
 
+            {/* Quick personas */}
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {DEMO_PERSONAS.map(p => (
+                <button
+                  key={p.name}
+                  onClick={() => { setCustomName(p.name); handleDemoLogin(p.name); }}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-muted/60 hover:bg-primary/10 hover:text-primary border border-border hover:border-primary/30 transition-all text-sm font-semibold text-left"
+                >
+                  <span>{p.emoji}</span> {p.name}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              onClick={() => handleDemoLogin(customName)}
+              disabled={loading}
+              size="lg"
+              className="w-full h-12 text-base font-bold rounded-2xl bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-lg shadow-primary/25 text-white mb-4"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  Signing in...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5" /> Enter with this name
+                </span>
+              )}
+            </Button>
+
+            <div className="flex items-center gap-3 text-muted-foreground text-sm mb-4">
+              <div className="flex-1 h-px bg-border" />
+              <span>or sign in with your account</span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
+
+            <Button
+              onClick={handleReplitSignIn}
+              variant="outline"
+              size="lg"
+              className="w-full h-12 text-base font-bold rounded-2xl border-2"
+            >
+              Sign in with Replit <ArrowRight className="ml-2 w-4 h-4" />
+            </Button>
+
             {error && (
-              <p className="text-xs text-destructive bg-destructive/10 rounded-xl px-3 py-2 mt-3">
+              <p className="text-xs text-destructive bg-destructive/10 rounded-xl px-3 py-2 mt-3 text-center">
                 {error}
               </p>
             )}
+            <p className="text-xs text-muted-foreground mt-3 text-center">
+              Pick a persona above to chat as different students — great for testing conversations.
+            </p>
           </div>
 
-          {/* Scroll hint */}
           <div className="flex flex-col items-center gap-1 mt-12 text-muted-foreground">
             <p className="text-sm">Scroll down to see how it works</p>
             <ChevronDown className="w-5 h-5 animate-bounce" />
@@ -198,34 +199,27 @@ export default function Login() {
       <section className="bg-muted/40 border-y border-border/50 py-20 px-4">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
-            <span className="inline-block bg-primary/10 text-primary font-bold text-sm px-4 py-1.5 rounded-full mb-4">
-              How it works
-            </span>
+            <span className="inline-block bg-primary/10 text-primary font-bold text-sm px-4 py-1.5 rounded-full mb-4">How it works</span>
             <h2 className="text-4xl font-black text-foreground">Six steps to academic success</h2>
             <p className="text-muted-foreground mt-3 text-lg max-w-xl mx-auto">
               From your first login to leaderboard champion — here's exactly how StudyShare works.
             </p>
           </div>
-
           <div className="grid md:grid-cols-2 gap-5">
             {steps.map((step, i) => (
               <motion.div
-                key={step.number}
+                key={step.title}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
                 className="bg-card border border-border/50 rounded-2xl p-6 shadow-sm flex gap-5"
               >
-                <div className="shrink-0">
-                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-md`}>
-                    <step.icon className="w-6 h-6 text-white" />
-                  </div>
+                <div className={`shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-md`}>
+                  <step.icon className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-xs font-black text-muted-foreground/60 tracking-widest">STEP {step.number}</span>
-                  </div>
+                  <span className="text-xs font-black text-muted-foreground/60 tracking-widest">STEP 0{i + 1}</span>
                   <h3 className="font-bold text-foreground text-base mb-1">{step.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>
@@ -244,32 +238,22 @@ export default function Login() {
           className="max-w-lg mx-auto space-y-6"
         >
           <h2 className="text-4xl font-black text-foreground">Ready to start?</h2>
-          <p className="text-muted-foreground text-lg">
-            Jump straight into the demo — no account, no email, no waiting.
-          </p>
-          <Button
-            onClick={handleDemoLogin}
-            disabled={loading}
-            size="lg"
-            className="h-13 px-10 text-base font-bold rounded-2xl bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-lg shadow-primary/25 text-white"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                Entering...
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <GraduationCap className="w-5 h-5" /> Try Demo Free
-              </span>
-            )}
-          </Button>
-          {error && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
+          <p className="text-muted-foreground text-lg">Enter your name above and jump straight in.</p>
+          <div className="flex gap-3 max-w-sm mx-auto">
+            {DEMO_PERSONAS.slice(0, 2).map(p => (
+              <Button
+                key={p.name}
+                onClick={() => handleDemoLogin(p.name)}
+                disabled={loading}
+                variant="outline"
+                className="flex-1 rounded-2xl font-bold"
+              >
+                {p.emoji} {p.name.split(" ")[0]}
+              </Button>
+            ))}
+          </div>
         </motion.div>
       </section>
-
     </div>
   );
 }
