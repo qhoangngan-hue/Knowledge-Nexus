@@ -1,4 +1,4 @@
-import { useGetMe, useGetCoinBalance, useListUserBadges, useListTransactions, useRedeemCoins, getCoinBalanceQueryKey, getListTransactionsQueryKey } from "@workspace/api-client-react";
+import { useGetMe, useGetCoinBalance, useListUserBadges, useListTransactions, useRedeemCoins, getGetCoinBalanceQueryKey, getListTransactionsQueryKey } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -37,7 +37,7 @@ export default function Profile() {
   const { mutate: redeem, isPending } = useRedeemCoins({
     mutation: {
       onSuccess: (data) => {
-        queryClient.invalidateQueries({ queryKey: getCoinBalanceQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetCoinBalanceQueryKey() });
         queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
         setConfirmOpen(false);
         setSelectedReward(null);
