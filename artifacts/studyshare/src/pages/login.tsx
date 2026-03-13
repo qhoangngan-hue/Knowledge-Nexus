@@ -7,21 +7,25 @@ import { useLocation } from "wouter";
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
   const handleDemoLogin = async () => {
     setLoading(true);
+    setError(null);
     try {
-      await fetch("/api/auth/demo", {
+      const res = await fetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ name: "Demo Student" }),
       });
+      if (!res.ok) throw new Error("Server error");
       await queryClient.invalidateQueries();
       setLocation("/");
     } catch {
+      setError("Couldn't connect — please try again in a moment.");
       setLoading(false);
     }
   };
@@ -134,7 +138,13 @@ export default function Login() {
             </Button>
           </div>
 
-          <p className="text-xs text-muted-foreground mt-6">
+          {error && (
+            <p className="text-xs text-destructive bg-destructive/10 rounded-xl px-3 py-2 mt-2">
+              {error}
+            </p>
+          )}
+
+          <p className="text-xs text-muted-foreground mt-4">
             Demo mode gives you full access to explore all features.
           </p>
         </motion.div>
