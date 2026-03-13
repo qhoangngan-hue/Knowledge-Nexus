@@ -3,7 +3,7 @@ import { useGetMe, useGetCoinBalance } from "@workspace/api-client-react";
 import {
   BookOpen, Home, UploadCloud, MessageSquare,
   Trophy, Users, CalendarDays, User, LogOut,
-  Coins, Sparkles, Menu, X, Zap, Star
+  Coins, Sparkles, Menu, X, Zap, Star, ShieldCheck
 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -113,6 +113,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${location === "/profile" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
               <User className="w-5 h-5" />
               Profile & Rewards
+            </div>
+          </Link>
+          <Link href="/admin" className="block">
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-xs ${location === "/admin" ? "bg-primary text-primary-foreground" : "text-muted-foreground/60 hover:bg-muted hover:text-muted-foreground"}`}>
+              <ShieldCheck className="w-4 h-4" />
+              Admin Panel
             </div>
           </Link>
           <button

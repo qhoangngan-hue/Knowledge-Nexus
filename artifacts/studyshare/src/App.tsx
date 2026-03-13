@@ -18,6 +18,7 @@ import Leaderboard from "./pages/leaderboard";
 import Mentors from "./pages/mentors";
 import Calendar from "./pages/calendar";
 import Profile from "./pages/profile";
+import Admin from "./pages/admin";
 import Login from "./pages/login";
 
 const queryClient = new QueryClient({
@@ -44,6 +45,7 @@ function ProtectedRoutes() {
           <Route path="/mentors" component={Mentors} />
           <Route path="/calendar" component={Calendar} />
           <Route path="/profile" component={Profile} />
+          <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>
       </Layout>
