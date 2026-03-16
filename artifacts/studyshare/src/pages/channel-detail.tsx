@@ -1,5 +1,9 @@
 import { useParams, Link } from "wouter";
-import { useListChannelMessages, usePostMessage, useGetMe } from "@workspace/api-client-react";
+import {
+  useListChannelMessages,
+  usePostMessage,
+  useGetMe,
+} from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Send, ShieldCheck, User } from "lucide-react";
@@ -11,7 +15,7 @@ export default function ChannelDetail() {
   const { id } = useParams<{ id: string }>();
   const channelId = parseInt(id || "0", 10);
   const [content, setContent] = useState("");
-  
+
   const { data: user } = useGetMe();
   const { data, refetch } = useListChannelMessages(channelId, { page: 1 });
   const postMutation = usePostMessage();
@@ -26,13 +30,16 @@ export default function ChannelDetail() {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) return;
-    
-    postMutation.mutate({ id: channelId, data: { content } }, {
-      onSuccess: () => {
-        setContent("");
-        refetch();
-      }
-    });
+
+    postMutation.mutate(
+      { id: channelId, data: { content } },
+      {
+        onSuccess: () => {
+          setContent("");
+          refetch();
+        },
+      },
+    );
   };
 
   return (
@@ -45,8 +52,12 @@ export default function ChannelDetail() {
           </Button>
         </Link>
         <div>
-          <h2 className="font-display font-bold text-lg leading-tight">Channel Discussion</h2>
-          <p className="text-xs text-muted-foreground">Keep it academic and helpful!</p>
+          <h2 className="font-display font-bold text-lg leading-tight">
+            Channel Discussion
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Keep it academic and helpful!
+          </p>
         </div>
       </div>
 
@@ -55,24 +66,43 @@ export default function ChannelDetail() {
         {messages.map((msg) => {
           const isMe = msg.authorId === user?.id;
           return (
-            <div key={msg.id} className={`flex gap-3 max-w-[85%] ${isMe ? 'ml-auto flex-row-reverse' : ''}`}>
+            <div
+              key={msg.id}
+              className={`flex gap-3 max-w-[85%] ${isMe ? "ml-auto flex-row-reverse" : ""}`}
+            >
               <Avatar className="w-8 h-8 shrink-0 border border-border">
-                <AvatarImage src={msg.authorAvatar || ''} />
-                <AvatarFallback className={isMe ? 'bg-primary text-primary-foreground' : 'bg-secondary/20 text-secondary'}>
+                <AvatarImage src={msg.authorAvatar || ""} />
+                <AvatarFallback
+                  className={
+                    isMe
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary/20 text-secondary"
+                  }
+                >
                   {msg.authorName.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+              <div
+                className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-muted-foreground">{isMe ? 'You' : msg.authorName}</span>
-                  {msg.isMentor && <ShieldCheck className="w-3 h-3 text-accent" />}
-                  <span className="text-[10px] text-muted-foreground/60">{format(new Date(msg.createdAt), 'HH:mm')}</span>
+                  <span className="text-xs font-bold text-muted-foreground">
+                    {isMe ? "You" : msg.authorName}
+                  </span>
+                  {msg.isMentor && (
+                    <ShieldCheck className="w-3 h-3 text-accent" />
+                  )}
+                  <span className="text-[10px] text-muted-foreground/60">
+                    {format(new Date(msg.createdAt), "HH:mm")}
+                  </span>
                 </div>
-                <div className={`p-3.5 rounded-2xl text-sm ${
-                  isMe 
-                    ? 'bg-primary text-primary-foreground rounded-tr-none' 
-                    : 'bg-card border border-border/50 text-foreground rounded-tl-none shadow-sm'
-                }`}>
+                <div
+                  className={`p-3.5 rounded-2xl text-sm ${
+                    isMe
+                      ? "bg-primary text-primary-foreground rounded-tr-none"
+                      : "bg-card border border-border/50 text-foreground rounded-tl-none shadow-sm"
+                  }`}
+                >
                   {msg.content}
                 </div>
               </div>
@@ -84,16 +114,19 @@ export default function ChannelDetail() {
 
       {/* Input Area */}
       <div className="bg-card border-t border-border p-4 shrink-0">
-        <form onSubmit={handleSend} className="max-w-4xl mx-auto flex items-center gap-3">
-          <Input 
+        <form
+          onSubmit={handleSend}
+          className="max-w-4xl mx-auto flex items-center gap-3"
+        >
+          <Input
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Type your message..." 
+            placeholder="Type your message..."
             className="flex-1 h-12 rounded-full bg-muted/50 border-transparent focus-visible:ring-primary/20"
           />
-          <Button 
-            type="submit" 
-            disabled={!content.trim() || postMutation.isPending} 
+          <Button
+            type="submit"
+            disabled={!content.trim() || postMutation.isPending}
             className="h-12 w-12 rounded-full shrink-0 bg-primary hover:bg-primary/90 shadow-md shadow-primary/20"
           >
             <Send className="w-5 h-5 -ml-0.5" />
